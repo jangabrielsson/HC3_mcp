@@ -104,17 +104,25 @@ class HC3MCPServer {
   }
 
   private handleInitialize(request: MCPRequest): void {
+    // Echo the client-requested protocolVersion to ensure compatibility with
+    // modern MCP clients (Claude Code, Claude Desktop, etc.) which negotiate
+    // protocolVersion >= "2024-11-05". Hardcoding "0.1.0" causes silent
+    // "Failed to connect" errors because the negotiated version is rejected.
+    // Spec: https://spec.modelcontextprotocol.io/specification/basic/lifecycle/#initialization
+    const requestedVersion =
+      (request.params && (request.params as { protocolVersion?: string }).protocolVersion) ||
+      '2024-11-05';
     this.sendResponse({
       jsonrpc: '2.0',
       id: request.id,
       result: {
-        protocolVersion: '0.1.0',
+        protocolVersion: requestedVersion,
         capabilities: {
           tools: {},
         },
         serverInfo: {
           name: 'hc3-mcp-server',
-          version: '0.1.0',
+          version: '1.0.3',
         },
       },
     });
